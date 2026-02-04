@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Paul Runner</title>
+<style>
+  body { margin:0; overflow:hidden; background:#87CEEB; }
+  canvas { background:#87CEEB; display:block; margin:0 auto; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas" width="600" height="400"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let paul = { x: 50, y: 300, width: 40, height: 60, vy:0, jumping:false };
+let gravity = 0.8;
+let obstacles = [];
+let coins = [];
+let score = 0;
+let speed = 4;
+
+// Steuerung
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !paul.jumping) {
+    paul.vy = -12;
+    paul.jumping = true;
+  }
+});
+
+// Hindernisse & Münzen erzeugen
+function spawn() {
+  if (Math.random() < 0.02) {
+    obstacles.push({x:600, y:340, width:40, height:60});
+  }
+  if (Math.random() < 0.03) {
+    coins.push({x:600, y:Math.random()*250+50, width:20, height:20});
+  }
+}
+
+// Kollision
+function checkCollision(a,b){
+  return a.x < b.x + b.width && a.x + a.width > b.x &&
+         a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+// Spiel Loop
+function update(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Paul bewegen
+  paul.vy += gravity;
+  paul.y += paul.vy;
+  if(paul.y > 300){ paul.y = 300; paul.vy = 0; paul.jumping = false; }
+
+  // Paul zeichnen
+  ctx.fillStyle = 'red';
+  ctx.fillRect(paul.x, paul.y, paul.width, paul.height);
+
+  // Hindernisse bewegen & zeichnen
+  obstacles.forEach((o,i)=>{
+    o.x -= speed;
+    ctx.fillStyle='black';
+    ctx.fillRect(o.x,o.y,o.width,o.height);
+    if(checkCollision(paul,o)){ alert("Game Over! Score: " + score); document.location.reload(); }
+    if(o.x + o.width < 0) obstacles.splice(i,1);
+  });
+
+  // Münzen bewegen & zeichnen
+  coins.forEach((c,i)=>{
+    c.x -= speed;
+    ctx.fillStyle='gold';
+    ctx.fillRect(c.x,c.y,c.width,c.height);
+    if(checkCollision(paul,c)){ score++; coins.splice(i,1); }
+    if(c.x + c.width < 0) coins.splice(i,1);
+  });
+
+  // Punktestand
+  ctx.fillStyle='black';
+  ctx.font='20px Arial';
+  ctx.fillText('Score: '+score,10,30);
+
+  // Name unten rechts
+  ctx.font='16px Arial';
+  ctx.fillText('Amadeo Schiffauer', canvas.width - 180, canvas.height - 10);
+
+  spawn();
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+</body>
+</html>
